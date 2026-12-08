@@ -24,9 +24,10 @@ st.text(f'키 디버깅 : {client}') # 디버깅
 st.set_page_config(layout='wide') 
 
 # 보고서 제목 
+st.title('https://cafe.naver.com/jjdev/19687')
 st.title('theLook eCommere 분석 보고서')
 st.caption('BigQuery 샘플 데이터를 활용한 분석 포트폴리오 예시')
-st.caption('https://cafe.naver.com/jjdev/19687')
+
 
 # 사이드바 항목
 st.sidebar.header('보고서 메뉴')
@@ -57,10 +58,7 @@ if start_date > end_date:
     st.error('시작일은 종료일보다 늦을 수 없습니다') # st.toast()
     st.stop()
 
-# 빅쿼리 쿼리에 사용할 빅쿼리 매개변수 선언
-psd = bigquery.ScalarQueryParameter('start_date', 'DATE', start_date) # declare start_date date default date'2026-02-01';
-ped = bigquery.ScalarQueryParameter('end_date', 'DATE', end_date) # declare end_date date default date'2026-02-01';
-
+#------------------------------------------
 
 # 변수(strat_date, end_date) 확인
 st.write(start_date)
@@ -71,7 +69,7 @@ if page == '종합 요약':
     st.header(page)
     st.caption('종합 KPI')
 
-    query1 = '''
+    query1 = f'''
         SELECT
             SUM(IF(status='Complete', sale_price, 0)) AS revenue, 
             COUNT(DISTINCT IF(status='Complete', order_id, null)) AS orders,
@@ -79,12 +77,10 @@ if page == '종합 요약':
             COUNTIF(status = 'Returned') AS returned_items,
             COUNT(*) AS all_items
         FROM `bigquery-public-data.thelook_ecommerce.order_items`
-        WHERE date(created_at) between @start_date and @end_date
+        WHERE date(created_at) between '{start_date}' and '{end_date}'
     '''
 
-    job_config = bigquery.QueryJobConfig(query_parameters=[psd, ped])
-
-    summary = client.query(query1, job_config=job_config).to_dataframe()
+    summary = client.query(query1).to_dataframe()
     # st.dataframe(summary)
 
     c1, c2, c3, c4 = st.columns(4)
@@ -110,18 +106,34 @@ if page == '종합 요약':
 
     st.subheader('월별 완료된 거래 건수')
 
-    query1_2 = '''
+    query1_2 = f'''
     select 
         date_trunc(date(created_at), month) d, 
         countif(status = 'Complete') c
     from `bigquery-public-data.thelook_ecommerce.order_items`
-    WHERE date(created_at) between @start_date and @end_date
+    WHERE date(created_at) between '{start_date}' and '{end_date}'
     group by date_trunc(date(created_at), month)
     order by date_trunc(date(created_at), month) asc
     '''
-    summary_chart = client.query(query1_2, job_config=job_config).to_dataframe()
+    summary_chart = client.query(query1_2).to_dataframe()
     # 차트전에 디버깅
     # st.dataframe(summary_chart)
     st.line_chart(summary_chart, x='d', y='c')
+
+elif page == '매출 분석':
+    st.header('매출 분석')
+
+elif page == '상품 분석':
+    st.header('상품 분석')
+
+elif page == '고객 분석':
+    st.header('고객 분석')
+
+elif page == '구매 분석':
+    st.header('구매 분석')
+
+elif page == '주문/배송 분석':
+    st.header('주문/배송 분석')    
+
 else:
-    st.header('종합 요약 외...')
+    st.error('잘못된 선택')
